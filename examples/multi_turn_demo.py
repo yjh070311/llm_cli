@@ -2,7 +2,7 @@
 Day 3 多轮对话演示：验证 LLMClient 的 chat_with_history 方法。
 
 运行方式：
-    python test_llm.py
+    python examples/multi_turn_demo.py
 
 这个脚本模拟一个真实的对话场景：
     1. 设定角色（system prompt）→ AI 扮演 Python 导师
@@ -11,8 +11,16 @@ Day 3 多轮对话演示：验证 LLMClient 的 chat_with_history 方法。
     4. 打印完整对话历史
 """
 
-from app.config import get_config, ConfigError
-from app.llm_client import LLMClient, LLMError
+import sys
+from pathlib import Path
+
+APP_DIR = Path(__file__).resolve().parents[1] / "app"
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
+
+from config import get_config, ConfigError
+from exceptions import LLMError
+from llm_client import LLMClient
 
 
 def demo_multi_turn() -> None:

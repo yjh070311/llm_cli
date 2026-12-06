@@ -1,20 +1,21 @@
- # 密钥文件——绝不能提交
+# 密钥文件——绝不能提交
 .env
 
-  # Python 虚拟环境
+# Python 虚拟环境与缓存
 .venv/
 venv/
 __pycache__/
+.pytest_cache/
 *.pyc
 *.pyo
 
 # 用户数据——本地对话历史不提交
 data/
 
-  # IDE
+# IDE
 .vscode/
 .idea/
 
-  # 系统文件
+# 系统文件
 .DS_Store
 Thumbs.db

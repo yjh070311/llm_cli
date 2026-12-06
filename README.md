@@ -114,13 +114,12 @@ week1_llm_cli/
 │   ├── api_client.py        # 通用同步 HTTP 客户端封装 (APIClient / APIResponse)
 │   ├── llm_client.py        # OpenAI-compatible 同步/异步 LLM 客户端
 │   ├── main.py              # 交互式 CLI 入口与主循环编排
-│   ├── timer.py             # @timer 同步/异步耗时统计装饰器
-│   ├── test_llm.py          # 多轮对话手动演示脚本
-│   ├── rich_test.py         # Rich Markdown 渲染示例脚本
-│   └── test.py              # asyncio + httpx 并发请求示例脚本
+│   └── timer.py             # @timer 同步/异步耗时统计装饰器
 ├── docs/
 │   ├── API.md               # 完整模块 API 文档
 │   └── ARCHITECTURE.md      # 架构设计与 Mermaid 图表
+├── examples/
+│   └── multi_turn_demo.py   # 多轮对话手动演示脚本
 ├── tests/
 │   ├── conftest.py          # 共享 pytest fixtures 与路径配置
 │   ├── mocks.py             # 集中管理的 Mock 响应工厂与边界测试样本
@@ -131,7 +130,7 @@ week1_llm_cli/
 │   ├── test_llm_client.py   # llm_client.py 同步/异步、校验、状态码与畸形响应测试
 │   ├── test_main.py         # main.py 命令、历史展示、重试循环与资源清理测试
 │   └── test_timer.py        # timer.py 同步/异步装饰器与异常透传测试
-├── notes/                   # 学习总结与面试 Q&A 笔记
+├── notes/                   # 学习总结、Day 6 验收与面试 Q&A 笔记
 ├── .env.example             # 环境变量模板
 ├── .gitignore
 ├── requirements.txt

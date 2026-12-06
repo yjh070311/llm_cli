@@ -8,7 +8,7 @@
 
 ## 2. `should_retry(error) -> bool`
 
-实现位于 [app/exceptions.py](./app/exceptions.py)：
+实现位于 [app/exceptions.py](../app/exceptions.py)：
 
 - `NetworkError`：返回 `True`，网络抖动可能是暂时性的。
 - `RateLimitError`：返回 `True`，等待后可以再次请求。

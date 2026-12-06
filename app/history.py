@@ -47,6 +47,21 @@ def _build_message(role: str, content: str) -> dict[str, str]:
     }
 
 
+def _write_messages(filepath: Path, messages: list[dict[str, Any]]) -> None:
+    """将消息列表序列化为 UTF-8 JSON 并写入文件。"""
+    _ensure_data_dir(filepath)
+    try:
+        filepath.write_text(
+            json.dumps(messages, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+    except OSError as e:
+        raise HistoryError(
+            f"无法写入历史文件：{e.strerror if hasattr(e, 'strerror') else str(e)}\n"
+            f"文件路径：{filepath}"
+        ) from e
+
+
 def save_message(filepath: Path, role: str, content: str) -> None:
     """向对话历史文件追加一条消息。
 
@@ -59,44 +74,12 @@ def save_message(filepath: Path, role: str, content: str) -> None:
         content: 消息内容。
 
     Raises:
-        HistoryError: JSON 文件损坏或写入权限不足时抛出。
+        HistoryError: JSON 文件损坏或读写权限不足时抛出。
     """
-    _ensure_data_dir(filepath)
+    history = load_messages(filepath)
+    history.append(_build_message(role, content))
+    _write_messages(filepath, history)
 
-    message = _build_message(role, content)
-
-    # 读取现有历史——文件可能不存在，也可能存在但内容损坏
-    history: list[dict[str, Any]] = []
-    if filepath.exists():
-        try:
-            raw = filepath.read_text(encoding="utf-8")
-            if raw.strip():  # 文件不为空才解析，strip()移除空白字符
-                history = json.loads(raw)
-                if not isinstance(history, list):   #检查对象是否属于某个类型
-                    raise HistoryError(
-                        f"历史文件格式错误：期望 JSON 数组，实际是 {type(history).__name__}。\n"
-                        f"请检查文件：{filepath}"
-                    )
-        except json.JSONDecodeError as e:
-            raise HistoryError(
-                f"历史文件 JSON 解析失败：{e.msg}（第 {e.lineno} 行，第 {e.colno} 列）。\n"
-                f"文件路径：{filepath}\n"
-                f"建议：手动检查文件末尾是否多了逗号，或者文件是否被截断。"
-            ) from e    #保留异常链，通过e.__cause__可以追溯到原始异常
-
-    history.append(message)
-
-    # ensure_ascii=False 让中文字符正常显示，indent=2 让文件可读
-    try:
-        filepath.write_text(
-            json.dumps(history, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )   #直接写入文件，先将json序列化，不能直接用py格式
-    except OSError as e:
-        raise HistoryError(
-            f"无法写入历史文件：{e.strerror if hasattr(e, 'strerror') else str(e)}\n"
-            f"文件路径：{filepath}"
-        ) from e
 
 def clear_history(filepath: Path) -> None:
     """清空历史记录，并保留历史文件本身。"""
@@ -126,17 +109,7 @@ def save_message_with_limit(
     if len(messages) > max_entries:
         messages = messages[-max_entries:]
 
-    _ensure_data_dir(filepath)
-    try:
-        filepath.write_text(
-            json.dumps(messages, ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
-    except OSError as e:
-        raise HistoryError(
-            f"无法写入历史文件：{e.strerror if hasattr(e, 'strerror') else str(e)}\n"
-            f"文件路径：{filepath}"
-        ) from e
+    _write_messages(filepath, messages)
 
 
 

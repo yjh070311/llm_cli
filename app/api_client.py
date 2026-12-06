@@ -13,11 +13,9 @@ from typing import Any
 import httpx
 
 from exceptions import (
-    APIError,
     NetworkError,
     TimeoutError,
     HTTPStatusError,
-    JSONParseError,
 )
 
 

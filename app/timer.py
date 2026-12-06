@@ -19,7 +19,7 @@ def timer(func:F) ->F:
             start=time.perf_counter()
             result=await func(*args,**kwargs)
             elapsed=time.perf_counter()-start
-            print(f"计时{func.__name__}耗时{elapsed:2f}秒")
+            print(f"计时{func.__name__}耗时{elapsed:.2f}秒")
             return result
 
         return async_wrapper  # type: ignore[return-value]

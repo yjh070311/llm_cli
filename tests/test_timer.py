@@ -1,6 +1,7 @@
 """timer.py 单元测试与边界条件用例。"""
 
 import asyncio
+import re
 
 import pytest
 
@@ -32,8 +33,7 @@ def test_timer_decorates_async_function_and_prints_elapsed(
 
     assert result == 5
     assert compute_async.__name__ == "compute_async"
-    assert "计时compute_async耗时" in captured.out
-    assert "秒" in captured.out
+    assert re.search(r"计时compute_async耗时\d+\.\d{2}秒", captured.out)
 
 
 def test_timer_decorates_sync_function_and_prints_elapsed(
@@ -48,8 +48,7 @@ def test_timer_decorates_sync_function_and_prints_elapsed(
 
     assert result == 18
     assert compute_sync.__name__ == "compute_sync"
-    assert "计时compute_sync耗时" in captured.out
-    assert "秒" in captured.out
+    assert re.search(r"计时compute_sync耗时\d+\.\d{2}秒", captured.out)
 
 
 def test_timer_propagates_exceptions() -> None:

@@ -11,6 +11,8 @@ import main as cli_main
 from config import AppConfig, ConfigError
 from exceptions import (
     AuthenticationError,
+    HTTPStatusError,
+    JSONParseError,
     LLMError,
     ModelError,
     NetworkError,
@@ -110,11 +112,18 @@ def test_clear_chat_success_and_error(isolated_cli: tuple[Console, Path]) -> Non
 
     cli_main.clear_chat()
     assert load_messages(history_file) == []
-    assert "清空" in console.export_text()
+    output = console.export_text()
+    assert "清空" in output
+    assert "[/bold green" not in output  # 防止 Rich 闭合标签拼写错误泄露原文
 
     with patch.object(cli_main, "clear_history", side_effect=HistoryError("perm denied")):
         cli_main.clear_chat()
     assert "清空失败" in console.export_text()
+
+
+def test_history_file_points_to_project_root_data_dir() -> None:
+    assert cli_main.PROJECT_ROOT.name != "app"
+    assert cli_main.HISTORY_FILE == cli_main.PROJECT_ROOT / "data" / "history.json"
 
 
 def test_build_messages_from_history_filters_invalid_roles_and_handles_error(
@@ -243,6 +252,30 @@ def test_chat_loop_llm_error_continues_without_enabling_retry(
     output = console.export_text()
     assert "LLM 错误" in output
     assert "没有可重试的请求" in output
+
+
+def test_chat_loop_handles_http_status_and_json_parse_errors_without_crashing(
+    isolated_cli: tuple[Console, Path],
+    sample_config: AppConfig,
+) -> None:
+    console, _ = isolated_cli
+    client = MagicMock()
+    client.chat_with_history.side_effect = [
+        HTTPStatusError("server down", status_code=503),
+        "5xx 重试成功",
+        HTTPStatusError("bad request", status_code=400),
+        JSONParseError("not json"),
+    ]
+
+    inputs = iter(["触发503", "/retry", "触发400", "/retry", "触发JSON错误", "/exit"])
+    with patch.object(console, "input", side_effect=lambda _prompt: next(inputs)):
+        cli_main.chat_loop(sample_config, client)
+
+    output = console.export_text()
+    assert "HTTP 错误" in output
+    assert "5xx 重试成功" in output
+    assert "没有可重试的请求" in output  # 400 不可重试
+    assert "API 错误" in output
 
 
 def test_chat_loop_continues_even_if_history_save_fails(

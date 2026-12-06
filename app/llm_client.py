@@ -6,6 +6,7 @@ import httpx
 
 from config import AppConfig
 from exceptions import (
+    APIError,
     AuthenticationError,
     ContentFilterError,
     HTTPStatusError,
@@ -52,10 +53,7 @@ class LLMClient:
         max_tokens: int = 2048,
     ) -> str:
         """发送单轮对话请求。"""
-        messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
+        messages = self._compose_single_turn_messages(prompt, system)
         return self.chat_with_history(
             messages, temperature=temperature, max_tokens=max_tokens
         )
@@ -73,15 +71,8 @@ class LLMClient:
 
         try:
             response = self._client.post(**request)
-        except httpx.ConnectError as error:
-            raise NetworkError(self._connection_error_message()) from error
-        except (httpx.ConnectTimeout, httpx.ReadTimeout) as error:
-            raise TimeoutError(
-                f"LLM API 请求超时: {self._base_url}\n"
-                "建议: 缩短 prompt 或换更快的模型"
-            ) from error
         except httpx.RequestError as error:
-            raise NetworkError(f"LLM API 请求失败: {error}") from error
+            raise self._translate_request_error(error) from error
 
         self._handle_error_status(response)
         return self._parse_response(response)
@@ -95,10 +86,7 @@ class LLMClient:
         max_tokens: int = 2048,
     ) -> str:
         """发送单轮异步对话请求。"""
-        messages: list[dict[str, str]] = []
-        if system:
-            messages.append({"role": "system", "content": system})
-        messages.append({"role": "user", "content": prompt})
+        messages = self._compose_single_turn_messages(prompt, system)
         return await self.async_chat_with_history(
             messages, temperature=temperature, max_tokens=max_tokens
         )
@@ -117,18 +105,33 @@ class LLMClient:
         try:
             async with httpx.AsyncClient(timeout=self._TIMEOUT) as client:
                 response = await client.post(**request)
-        except httpx.ConnectError as error:
-            raise NetworkError(self._connection_error_message()) from error
-        except (httpx.ConnectTimeout, httpx.ReadTimeout) as error:
-            raise TimeoutError(
-                f"LLM API 请求超时: {self._base_url}\n"
-                "建议: 缩短 prompt 或换更快的模型"
-            ) from error
         except httpx.RequestError as error:
-            raise NetworkError(f"LLM API 请求失败: {error}") from error
+            raise self._translate_request_error(error) from error
 
         self._handle_error_status(response)
         return self._parse_response(response)
+
+    @staticmethod
+    def _compose_single_turn_messages(
+        prompt: str, system: str | None
+    ) -> list[dict[str, str]]:
+        """将单轮 prompt 与可选 system 提示词组装为 messages 列表。"""
+        messages: list[dict[str, str]] = []
+        if system:
+            messages.append({"role": "system", "content": system})
+        messages.append({"role": "user", "content": prompt})
+        return messages
+
+    def _translate_request_error(self, error: httpx.RequestError) -> APIError:
+        """将 httpx 传输层异常统一转换为项目异常。"""
+        if isinstance(error, httpx.ConnectError):
+            return NetworkError(self._connection_error_message())
+        if isinstance(error, (httpx.ConnectTimeout, httpx.ReadTimeout)):
+            return TimeoutError(
+                f"LLM API 请求超时: {self._base_url}\n"
+                "建议: 缩短 prompt 或换更快的模型"
+            )
+        return NetworkError(f"LLM API 请求失败: {error}")
 
     def _build_request(
         self,
