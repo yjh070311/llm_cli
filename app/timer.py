@@ -22,7 +22,17 @@ def timer(func:F) ->F:
             print(f"计时{func.__name__}耗时{elapsed:2f}秒")
             return result
 
-        return async_wrapper 
+        return async_wrapper  # type: ignore[return-value]
+
+    @wraps(func)
+    def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"计时{func.__name__}耗时{elapsed:.2f}秒")
+        return result
+
+    return sync_wrapper  # type: ignore[return-value]
 
 def _is_async(func:Callable[...,Any])->bool:
     """

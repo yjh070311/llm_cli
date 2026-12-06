@@ -81,8 +81,8 @@ class APIClient:
         强制做到了，“凡是用我项目的 HTTP 请求，必须用我的 Key，必须返回我的格式”。
 
         """
-        # httpx.Timeout 区分 connect 和 read，比传一个数字更精确
-        self._timeout = httpx.Timeout(connect=connect_timeout, read=read_timeout)
+        # httpx.Timeout 区分 connect 和 read，同时提供默认超时满足 httpx 0.28+ 参数要求
+        self._timeout = httpx.Timeout(read_timeout, connect=connect_timeout, read=read_timeout)
         # Client 内部维护连接池，复用 TCP 连接
         self._client = httpx.Client(timeout=self._timeout)
 
